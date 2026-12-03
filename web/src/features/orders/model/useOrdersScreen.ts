@@ -6,13 +6,16 @@ export function useOrdersScreen() {
   const [products, setProducts] = useState<Product[]>([])
   const [orders, setOrders] = useState<Order[]>([])
   const [selected, setSelected] = useState<Order | null>(null)
+
   const [cart, setCart] = useState<CartLine[]>([])
   const [email, setEmail] = useState('')
   const [coupon, setCoupon] = useState('')
   const [currency, setCurrency] = useState<'GBP' | 'EUR'>('GBP')
+
   const [busy, setBusy] = useState(false)
   const [creating, setCreating] = useState(false)
   const [loading, setLoading] = useState(true)
+
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
@@ -39,6 +42,7 @@ export function useOrdersScreen() {
       )
       .finally(() => setLoading(false))
   }, [])
+
   useEffect(() => {
     if (!selected || selected.status !== 'open') return
     const remaining = Math.max(
@@ -74,6 +78,7 @@ export function useOrdersScreen() {
         )
       return [...lines, { product, quantity: 1 }]
     })
+
   const updateQty = (id: string, quantity: number) =>
     setCart((lines) =>
       quantity < 1
@@ -108,6 +113,7 @@ export function useOrdersScreen() {
       setBusy(false)
     }
   }
+
   const chooseOrder = async (id: string | null) => {
     if (!id) {
       setSelected(null)
@@ -123,6 +129,7 @@ export function useOrdersScreen() {
       setBusy(false)
     }
   }
+
   const action = async (kind: OrderAction) => {
     if (!selected) return
     setError('')
@@ -148,6 +155,7 @@ export function useOrdersScreen() {
       setBusy(false)
     }
   }
+
   return {
     products,
     orders,

@@ -1,16 +1,9 @@
-import {
-  Alert,
-  Badge,
-  Button,
-  Card,
-  Divider,
-  Group,
-  Stack,
-  Text,
-  Title,
-} from '@mantine/core'
+import { Alert, Badge, Card, Group, Stack, Text, Title } from '@mantine/core'
 import { badgeColor, money, when } from '../presentation/orderDisplay'
 import type { Order, OrderAction } from '../model/orderTypes'
+import { OrderTotals } from './OrderTotals'
+import { OrderPaymentActions } from './OrderPaymentActions'
+
 type Props = {
   selected: Order | null
   busy: boolean
@@ -50,6 +43,7 @@ export function OrderDetails({ selected, busy, action }: Props) {
               {selected.status}
             </Badge>
           </Group>
+
           <div className="status-box">
             <span className={`status-symbol ${selected.paymentStatus}`}>
               {paymentSymbol[selected.paymentStatus]}
@@ -65,6 +59,7 @@ export function OrderDetails({ selected, busy, action }: Props) {
               </Text>
             </div>
           </div>
+
           <Text fw={600} size="sm" mb="sm">
             Items
           </Text>
@@ -85,82 +80,22 @@ export function OrderDetails({ selected, busy, action }: Props) {
               </div>
             ))}
           </Stack>
-          <Divider my="md" />
-          <Stack gap="xs" className="totals">
-            <div>
-              <Text size="sm" c="dimmed">
-                Subtotal
-              </Text>
-              <Text size="sm">
-                {money(selected.subtotalMinor, selected.currency)}
-              </Text>
-            </div>
-            <div>
-              <Text size="sm" c="dimmed">
-                Discount
-              </Text>
-              <Text size="sm">
-                −{money(selected.discountMinor, selected.currency)}
-              </Text>
-            </div>
-            <div>
-              <Text size="sm" c="dimmed">
-                VAT
-              </Text>
-              <Text size="sm">
-                {money(selected.vatMinor, selected.currency)}
-              </Text>
-            </div>
-            <Divider my={2} />
-            <div>
-              <Text fw={700}>Total</Text>
-              <Text fw={700} size="lg">
-                {money(selected.totalMinor, selected.currency)}
-              </Text>
-            </div>
-          </Stack>
+
+          <OrderTotals order={selected} />
+
           {selected.refund && (
             <Alert mt="md" color="violet" title="Refunded">
               {money(selected.refund.amountMinor, selected.refund.currency)} ·{' '}
               {when(selected.refund.refundedAt)}
             </Alert>
           )}
-          {selected.status === 'open' && (
-            <>
-              <Text size="xs" c="dimmed" mt="md">
-                Demo payment actions
-              </Text>
-              <Group grow mt="xs">
-                <Button
-                  color="teal"
-                  onClick={() => void action('success')}
-                  loading={busy}
-                >
-                  Success
-                </Button>
-                <Button
-                  color="red"
-                  variant="light"
-                  onClick={() => void action('failure')}
-                  loading={busy}
-                >
-                  Failure
-                </Button>
-              </Group>
-            </>
-          )}
-          {selected.status === 'paid' && (
-            <Button
-              fullWidth
-              mt="md"
-              color="violet"
-              variant="light"
-              onClick={() => void action('refund')}
-              loading={busy}
-            >
-              Issue refund
-            </Button>
-          )}
+
+          <OrderPaymentActions
+            status={selected.status}
+            busy={busy}
+            action={action}
+          />
+
           <Text size="xs" c="dimmed" mt="md">
             Payment status:{' '}
             <Text span fw={600}>
