@@ -9,8 +9,8 @@ import {
   Text,
   Title,
 } from '@mantine/core'
-import { badgeColor, money, when } from './orderDisplay'
-import type { Order, OrderAction } from './orderTypes'
+import { badgeColor, money, when } from '../presentation/orderDisplay'
+import type { Order, OrderAction } from '../model/orderTypes'
 type Props = {
   selected: Order | null
   busy: boolean

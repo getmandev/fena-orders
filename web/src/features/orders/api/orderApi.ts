@@ -1,4 +1,4 @@
-import type { Order, Product } from './orderTypes'
+import type { Order, Product } from '../model/orderTypes'
 
 const request = async <T>(url: string, init?: RequestInit): Promise<T> => {
   const response = await fetch(url, {

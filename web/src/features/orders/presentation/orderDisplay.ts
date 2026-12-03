@@ -1,4 +1,4 @@
-import type { Order } from './orderTypes'
+import type { Order } from '../model/orderTypes'
 
 export const money = (minor: number, currency: string) =>
   new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(

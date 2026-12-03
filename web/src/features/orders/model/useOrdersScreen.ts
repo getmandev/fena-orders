@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { orderApi } from './orderApi'
+import { orderApi } from '../api/orderApi'
 import type { CartLine, Order, OrderAction, Product } from './orderTypes'
 
 export function useOrdersScreen() {

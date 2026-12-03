@@ -63,6 +63,11 @@ Locally, Docker Compose provides PostgreSQL; the API, frontend, and pg-boss work
 - `api/src/queue` manages pg-boss startup, publishing and workers.
 - `api/scripts` holds seed data. `api/tests` contains pricing and integration tests.
 
+### Frontend layout
+
+- `web/src/app` initializes React and Mantine and renders the application shell.
+- `web/src/features/orders` owns the orders page and its styles. Its components render checkout, history and details. The model holds screen state and types, the API folder holds HTTP calls, and presentation formats values for display.
+
 ## Business rules and assumptions
 
 - Customer email is trimmed and matched case-insensitively. An order must reference an existing customer; delivery country and order currency use the customer's stored values.

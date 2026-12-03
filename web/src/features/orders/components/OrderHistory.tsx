@@ -1,6 +1,6 @@
 import { Badge, Card, Group, Loader, Table, Text, Title } from '@mantine/core'
-import { badgeColor, money, when } from './orderDisplay'
-import type { Order } from './orderTypes'
+import { badgeColor, money, when } from '../presentation/orderDisplay'
+import type { Order } from '../model/orderTypes'
 type Props = {
   orders: Order[]
   selectedId?: string

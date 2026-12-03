@@ -10,8 +10,8 @@ import {
   TextInput,
   Title,
 } from '@mantine/core'
-import { money } from './orderDisplay'
-import type { CartLine, Product } from './orderTypes'
+import { money } from '../presentation/orderDisplay'
+import type { CartLine, Product } from '../model/orderTypes'
 
 type Props = {
   products: Product[]
