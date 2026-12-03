@@ -320,7 +320,8 @@ export default function App() {
                   className="grow"
                 />
                 <Select
-                  label="Currency"
+                  label="Catalog currency"
+                  description="Order currency is set by the customer account."
                   value={currency}
                   onChange={(v) => setCurrency((v || 'GBP') as 'GBP' | 'EUR')}
                   data={[
@@ -682,7 +683,7 @@ export default function App() {
           </aside>
         </div>
         <footer className="footer">
-          Fena Orders <span>·</span> Secure checkout management
+          Fena Orders <span>·</span> Order management demo
         </footer>
       </Container>
     </div>
