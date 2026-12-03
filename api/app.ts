@@ -5,27 +5,13 @@ import type { PgBoss } from 'pg-boss'
 import type { Db } from './db'
 import { products } from './schema'
 import { orderService } from './orders'
-import { OrderError } from './pricing'
-
-const checkout = z.strictObject({
-  email: z.string().trim().max(254).pipe(z.email()),
-  couponCode: z.string().trim().max(40).optional(),
-  items: z
-    .array(
-      z.strictObject({
-        productId: z.string().min(1).max(100),
-        quantity: z.number().int().min(1).max(999),
-      }),
-    )
-    .min(1)
-    .max(50),
-})
-const attempt = z.strictObject({ outcome: z.enum(['success', 'failure']) })
-const id = z.uuid()
+import { OrderError } from './orders/error'
+import { orderRoutes } from './orders/routes'
+import { createOrderQueue } from './orderQueue'
 
 export function appFor(db: Db, boss: PgBoss) {
   const app = express()
-  const orders = orderService(db, boss)
+  const orders = orderService(db, createOrderQueue(boss))
   app.use(express.json({ limit: '32kb' }))
   app.get('/api/health', async (_req, res) => {
     await db.execute('select 1')
@@ -34,26 +20,7 @@ export function appFor(db: Db, boss: PgBoss) {
   app.get('/api/products', async (_req, res) => {
     res.json(await db.select().from(products).orderBy(asc(products.name)))
   })
-  app.get('/api/orders', async (_req, res) => {
-    res.json(await orders.list())
-  })
-  app.post('/api/orders', async (req, res) => {
-    res.status(201).json(await orders.create(checkout.parse(req.body)))
-  })
-  app.get('/api/orders/:id', async (req, res) => {
-    res.json(await orders.details(id.parse(req.params.id)))
-  })
-  app.post('/api/orders/:id/payment-attempts', async (req, res) => {
-    res.json(
-      await orders.pay(
-        id.parse(req.params.id),
-        attempt.parse(req.body).outcome,
-      ),
-    )
-  })
-  app.post('/api/orders/:id/refund', async (req, res) => {
-    res.json(await orders.refund(id.parse(req.params.id)))
-  })
+  app.use('/api/orders', orderRoutes(orders))
   app.use((_req, res) => {
     res.status(404).json({ message: 'Route not found.' })
   })

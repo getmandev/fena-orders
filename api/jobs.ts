@@ -1,23 +1,16 @@
-import { and, eq, sql } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
 import type { PgBoss } from 'pg-boss'
 import type { Db } from './db'
+import { orderQueues } from './orderQueue'
+import { expirePendingOrder } from './orders/store'
 import { confirmationDeliveries, orders } from './schema'
 
 export async function registerWorkers(db: Db, boss: PgBoss) {
-  await boss.work<{ orderId: string }>('expire-order', async ([job]) => {
-    await db
-      .update(orders)
-      .set({ status: 'expired', paymentStatus: 'expired' })
-      .where(
-        and(
-          eq(orders.id, job.data.orderId),
-          eq(orders.paymentStatus, 'pending'),
-          sql`${orders.expiresAt} <= clock_timestamp()`,
-        ),
-      )
+  await boss.work<{ orderId: string }>(orderQueues.expiry, async ([job]) => {
+    await expirePendingOrder(db, job.data.orderId)
   })
   await boss.work<{ orderId: string }>(
-    'send-confirmation',
+    orderQueues.confirmation,
     { includeMetadata: true },
     async ([job]) => {
       const [order] = await db

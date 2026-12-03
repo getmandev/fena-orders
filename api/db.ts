@@ -2,6 +2,7 @@ import 'dotenv/config'
 import { drizzle } from 'drizzle-orm/node-postgres'
 import pg from 'pg'
 import { PgBoss } from 'pg-boss'
+import { orderQueues } from './orderQueue'
 
 export const databaseUrl =
   process.env.DATABASE_URL ?? 'postgres://fena:fena@127.0.0.1:55432/fena_orders'
@@ -21,8 +22,8 @@ export type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
 
 export async function startQueues(boss: PgBoss) {
   await boss.start()
-  await boss.createQueue('expire-order')
-  await boss.createQueue('send-confirmation')
+  await boss.createQueue(orderQueues.expiry)
+  await boss.createQueue(orderQueues.confirmation)
 }
 
 export async function databaseTime(tx: Tx) {

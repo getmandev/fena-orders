@@ -1,13 +1,6 @@
 import type { Item, coupons, customers, products } from './schema'
 
-export class OrderError extends Error {
-  constructor(
-    message: string,
-    readonly status = 400,
-  ) {
-    super(message)
-  }
-}
+import { OrderError } from './orders/error'
 
 export const vatRates = { GB: 20, IE: 23 }
 const intMax = 2_147_483_647
