@@ -2,8 +2,8 @@ import { PgBoss } from 'pg-boss'
 import { databaseUrl } from '../db/connection'
 import { orderQueues } from './orderJobs'
 
-export function connectQueue(url = databaseUrl) {
-  const boss = new PgBoss(url)
+export function connectQueue(url = databaseUrl, schema?: string) {
+  const boss = new PgBoss({ connectionString: url, schema })
   boss.on('error', (error: Error) =>
     console.error('Queue error:', error.message),
   )

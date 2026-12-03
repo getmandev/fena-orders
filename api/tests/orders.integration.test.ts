@@ -23,7 +23,8 @@ if (!url || !new URL(url).pathname.endsWith('_test')) {
   )
 }
 const { db, pool } = connect(url)
-const boss = connectQueue(url)
+const queueSchema = 'pgboss_test_' + randomUUID().replaceAll('-', '')
+const boss = connectQueue(url, queueSchema)
 const email = `${randomUUID()}@example.test`
 const productId = randomUUID()
 let server: Server
@@ -61,7 +62,14 @@ afterAll(async () => {
       server.close((error) => (error ? reject(error) : resolve())),
     )
   await boss.stop()
-  await pool.end()
+
+  try {
+    await db.execute(
+      sql`drop schema if exists ${sql.identifier(queueSchema)} cascade`,
+    )
+  } finally {
+    await pool.end()
+  }
 })
 
 function post(path: string, body = {}) {
