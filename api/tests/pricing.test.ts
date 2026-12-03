@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { calculateOrder, normalizeItems } from './pricing'
+import { calculateOrder, normalizeItems } from '../src/orders/domain/pricing'
 
 const chair = {
   id: 'chair',

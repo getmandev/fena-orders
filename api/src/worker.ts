@@ -1,7 +1,9 @@
-import { connect, startQueues } from './db'
-import { registerWorkers } from './jobs'
+import { connect } from './db/connection'
+import { connectQueue, startQueues } from './queue/runtime'
+import { registerWorkers } from './queue/workers'
 
-const { db, pool, boss } = connect()
+const { db, pool } = connect()
+const boss = connectQueue()
 await startQueues(boss)
 await registerWorkers(db, boss)
 console.log('Order worker ready')

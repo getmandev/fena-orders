@@ -55,6 +55,14 @@ flowchart LR
 
 Locally, Docker Compose provides PostgreSQL; the API, frontend, and pg-boss worker run as development processes. Payment and email are simulated; no third-party services or deployment are configured. In production, run multiple stateless API instances and separately scaled workers, with managed PostgreSQL, durable backups, secrets management, TLS ingress, and monitoring. Use real payment and email providers behind adapters, with authorization, idempotency and delivery-failure monitoring. The local order list is a demo view without user accounts. The API persists an order and its expiry job together, and commits a successful payment with its confirmation job together, so a process restart does not lose scheduled work. A worker handles expiry and confirmation retries independently of browser activity. Production deployment and infrastructure provisioning are outside this assessment.
 
+### Backend layout
+
+- `api/src/http` wires the Express application.
+- `api/src/orders` contains HTTP routes, application commands, business rules and persistence.
+- `api/src/db` owns the PostgreSQL connection and Drizzle schema.
+- `api/src/queue` manages pg-boss startup, publishing and workers.
+- `api/scripts` holds seed data. `api/tests` contains pricing and integration tests.
+
 ## Business rules and assumptions
 
 - Customer email is trimmed and matched case-insensitively. An order must reference an existing customer; delivery country and order currency use the customer's stored values.

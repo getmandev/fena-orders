@@ -1,9 +1,9 @@
 import { eq } from 'drizzle-orm'
 import type { PgBoss } from 'pg-boss'
-import type { Db } from './db'
-import { orderQueues } from './orderQueue'
-import { expirePendingOrder } from './orders/store'
-import { confirmationDeliveries, orders } from './schema'
+import type { Db } from '../db/connection'
+import { orderQueues } from './orderJobs'
+import { expirePendingOrder } from '../orders/persistence/store'
+import { confirmationDeliveries, orders } from '../db/schema'
 
 export async function registerWorkers(db: Db, boss: PgBoss) {
   await boss.work<{ orderId: string }>(orderQueues.expiry, async ([job]) => {

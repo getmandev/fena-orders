@@ -5,10 +5,16 @@ import { eq, sql } from 'drizzle-orm'
 import { migrate } from 'drizzle-orm/node-postgres/migrator'
 import { fromDrizzle } from 'pg-boss'
 import { afterAll, beforeAll, expect, it } from 'vitest'
-import { appFor } from './app'
-import { connect, startQueues } from './db'
-import { registerWorkers } from './jobs'
-import { confirmationDeliveries, customers, orders, products } from './schema'
+import { appFor } from '../src/http/app'
+import { connect } from '../src/db/connection'
+import { connectQueue, startQueues } from '../src/queue/runtime'
+import { registerWorkers } from '../src/queue/workers'
+import {
+  confirmationDeliveries,
+  customers,
+  orders,
+  products,
+} from '../src/db/schema'
 
 const url = process.env.TEST_DATABASE_URL
 if (!url || !new URL(url).pathname.endsWith('_test')) {
@@ -16,7 +22,8 @@ if (!url || !new URL(url).pathname.endsWith('_test')) {
     'Set TEST_DATABASE_URL to a dedicated database with a name ending in _test.',
   )
 }
-const { db, pool, boss } = connect(url)
+const { db, pool } = connect(url)
+const boss = connectQueue(url)
 const email = `${randomUUID()}@example.test`
 const productId = randomUUID()
 let server: Server

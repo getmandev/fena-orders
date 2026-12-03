@@ -1,6 +1,6 @@
-import type { Item, coupons, customers, products } from './schema'
+import type { Item, coupons, customers, products } from '../../db/schema'
 
-import { OrderError } from './orders/error'
+import { OrderError } from './error'
 
 export const vatRates = { GB: 20, IE: 23 }
 const intMax = 2_147_483_647

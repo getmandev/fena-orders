@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm'
 import { fromDrizzle, type PgBoss } from 'pg-boss'
-import type { Tx } from './db'
+import type { Tx } from '../db/connection'
 
 export const orderQueues = {
   expiry: 'expire-order',

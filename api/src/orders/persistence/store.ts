@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm'
-import type { Db, Tx } from '../db'
-import { orders, products, type Item } from '../schema'
-import { OrderError } from './error'
+import type { Db, Tx } from '../../db/connection'
+import { orders, products, type Item } from '../../db/schema'
+import { OrderError } from '../domain/error'
 
 export function listOrders(db: Db) {
   return db

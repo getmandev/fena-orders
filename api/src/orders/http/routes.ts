@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { z } from 'zod'
-import type { orderService } from '../orders'
+import type { orderService } from '../application/service'
 
 const checkout = z.strictObject({
   email: z.string().trim().max(254).pipe(z.email()),

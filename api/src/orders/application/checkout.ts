@@ -1,10 +1,10 @@
 import { and, eq, inArray } from 'drizzle-orm'
-import { databaseTime, type Db } from '../db'
-import { coupons, customers, orders, products } from '../schema'
-import { calculateOrder, normalizeItems } from '../pricing'
-import { OrderError } from './error'
+import { databaseTime, type Db } from '../../db/connection'
+import { coupons, customers, orders, products } from '../../db/schema'
+import { calculateOrder, normalizeItems } from '../domain/pricing'
+import { OrderError } from '../domain/error'
 import { presentOrder } from './presenter'
-import type { OrderQueue } from '../orderQueue'
+import type { OrderQueue } from '../../queue/orderJobs'
 
 export type Checkout = {
   email: string

@@ -1,4 +1,4 @@
-import type { orders } from '../schema'
+import type { orders } from '../../db/schema'
 
 export function presentOrder({
   email: _email,

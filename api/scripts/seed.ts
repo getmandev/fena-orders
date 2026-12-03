@@ -1,5 +1,5 @@
-import { connect } from './db'
-import { coupons, customers, products } from './schema'
+import { connect } from '../src/db/connection'
+import { coupons, customers, products } from '../src/db/schema'
 
 const { db, pool } = connect()
 try {

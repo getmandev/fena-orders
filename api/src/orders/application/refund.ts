@@ -1,9 +1,9 @@
 import { eq } from 'drizzle-orm'
-import { databaseTime, type Db } from '../db'
-import { orders } from '../schema'
-import { OrderError } from './error'
+import { databaseTime, type Db } from '../../db/connection'
+import { orders } from '../../db/schema'
+import { OrderError } from '../domain/error'
 import { presentOrder } from './presenter'
-import { lockOrder } from './store'
+import { lockOrder } from '../persistence/store'
 
 export async function refundOrder(db: Db, id: string) {
   return db.transaction(async (tx) => {

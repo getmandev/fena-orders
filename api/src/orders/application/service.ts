@@ -1,10 +1,10 @@
-import type { Db } from './db'
-import type { OrderQueue } from './orderQueue'
-import { createOrder, type Checkout } from './orders/checkout'
-import { payOrder, type PaymentOutcome } from './orders/payment'
-import { presentOrder } from './orders/presenter'
-import { refundOrder } from './orders/refund'
-import { findOrder, listOrders } from './orders/store'
+import type { Db } from '../../db/connection'
+import type { OrderQueue } from '../../queue/orderJobs'
+import { createOrder, type Checkout } from './checkout'
+import { payOrder, type PaymentOutcome } from './payment'
+import { presentOrder } from './presenter'
+import { refundOrder } from './refund'
+import { findOrder, listOrders } from '../persistence/store'
 
 export function orderService(db: Db, queue: OrderQueue) {
   return {

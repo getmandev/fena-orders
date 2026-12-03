@@ -1,15 +1,15 @@
 import { eq } from 'drizzle-orm'
-import { databaseTime, type Db } from '../db'
-import { orders } from '../schema'
-import type { OrderQueue } from '../orderQueue'
-import { OrderError } from './error'
+import { databaseTime, type Db } from '../../db/connection'
+import { orders } from '../../db/schema'
+import type { OrderQueue } from '../../queue/orderJobs'
+import { OrderError } from '../domain/error'
 import { presentOrder } from './presenter'
 import {
   deductStock,
   expirePendingOrder,
   lockOrder,
   lockProducts,
-} from './store'
+} from '../persistence/store'
 
 export type PaymentOutcome = 'success' | 'failure'
 
