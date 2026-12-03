@@ -21,20 +21,26 @@ export async function payOrder(
 ) {
   const result = await db.transaction(async (tx) => {
     const order = await lockOrder(tx, id)
-    if (order.paymentStatus !== 'pending')
+
+    if (order.paymentStatus !== 'pending') {
       throw new OrderError('Order can no longer be paid.', 409)
+    }
+
     const expire = async () => {
       await expirePendingOrder(tx, id)
       return null
     }
+
     if ((await databaseTime(tx)) >= order.expiresAt) return expire()
     if (outcome === 'failure') return { outcome, order: presentOrder(order) }
+
     const stock = await lockProducts(
       tx,
       order.items.map((item) => item.productId),
     )
     const paidAt = await databaseTime(tx)
     if (paidAt >= order.expiresAt) return expire()
+
     for (const item of order.items) {
       const product = stock.find((row) => row.id === item.productId)
       if (
@@ -44,15 +50,22 @@ export async function payOrder(
         throw new OrderError(`Insufficient stock for ${item.name}.`, 409)
       }
     }
+
     await deductStock(tx, order.items)
     const [paid] = await tx
       .update(orders)
       .set({ status: 'paid', paymentStatus: 'paid', paidAt })
       .where(eq(orders.id, id))
       .returning()
+
     await queue.scheduleConfirmation(tx, id)
+
     return { outcome, order: presentOrder(paid) }
   })
-  if (!result) throw new OrderError('The payment window expired.', 409)
+
+  if (!result) {
+    throw new OrderError('The payment window expired.', 409)
+  }
+
   return result
 }

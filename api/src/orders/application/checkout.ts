@@ -19,13 +19,17 @@ export async function createOrder(db: Db, queue: OrderQueue, input: Checkout) {
       .select()
       .from(customers)
       .where(eq(customers.email, email))
-    if (!customer)
+
+    if (!customer) {
       throw new OrderError('No customer exists for this email.', 404)
+    }
+
     const quantities = normalizeItems(input.items)
     const catalog = await tx
       .select()
       .from(products)
       .where(inArray(products.id, [...quantities.keys()]))
+
     const couponCode = input.couponCode?.trim().toUpperCase() || null
     const [coupon] = couponCode
       ? await tx
@@ -38,11 +42,15 @@ export async function createOrder(db: Db, queue: OrderQueue, input: Checkout) {
             ),
           )
       : []
-    if (couponCode && (!coupon || coupon.expired))
+
+    if (couponCode && (!coupon || coupon.expired)) {
       throw new OrderError('Invalid or expired coupon.')
+    }
+
     const pricing = calculateOrder(quantities, catalog, customer, coupon)
     const createdAt = await databaseTime(tx)
     const expiresAt = new Date(createdAt.getTime() + 10 * 60_000)
+
     const [order] = await tx
       .insert(orders)
       .values({
@@ -56,7 +64,9 @@ export async function createOrder(db: Db, queue: OrderQueue, input: Checkout) {
         ...pricing,
       })
       .returning()
+
     await queue.scheduleExpiry(tx, order.id, expiresAt)
+
     return presentOrder(order)
   })
 }
