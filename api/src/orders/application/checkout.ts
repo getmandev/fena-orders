@@ -3,13 +3,14 @@ import { databaseTime, type Db } from '../../db/connection'
 import { coupons, customers, orders, products } from '../../db/schema'
 import { calculateOrder, normalizeItems } from '../domain/pricing'
 import { OrderError } from '../domain/error'
+import type { RequestedItem } from '../domain/orderItem'
 import { presentOrder } from './presenter'
 import type { OrderQueue } from '../../queue/orderJobs'
 
 export type Checkout = {
   email: string
   couponCode?: string
-  items: { productId: string; quantity: number }[]
+  items: RequestedItem[]
 }
 
 export async function createOrder(db: Db, queue: OrderQueue, input: Checkout) {

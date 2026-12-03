@@ -1,16 +1,32 @@
-import type { Item, coupons, customers, products } from '../../db/schema'
-
 import { OrderError } from './error'
+import type { OrderItem, RequestedItem } from './orderItem'
 
-export const vatRates = { GB: 20, IE: 23 }
+const vatRates = { GB: 20, IE: 23 }
 const intMax = 2_147_483_647
-type Product = typeof products.$inferSelect
-type Coupon = typeof coupons.$inferSelect
-type Customer = typeof customers.$inferSelect
 
-export function normalizeItems(
-  items: { productId: string; quantity: number }[],
-) {
+type Category = 'furniture' | 'electronics' | null
+
+type PricingProduct = {
+  id: string
+  name: string
+  category: Category
+  inStock: number
+  allowSellingWhenOutOfStock: boolean
+  gbpMinor: number | null
+  eurMinor: number | null
+}
+
+type PricingCoupon = {
+  category: Category
+  discountPercentage: number
+}
+
+type PricingCustomer = {
+  deliveryCountry: keyof typeof vatRates
+  orderCurrency: 'GBP' | 'EUR'
+}
+
+export function normalizeItems(items: readonly RequestedItem[]) {
   const quantities = new Map<string, number>()
   for (const { productId, quantity } of items) {
     const count = (quantities.get(productId) ?? 0) + quantity
@@ -22,26 +38,29 @@ export function normalizeItems(
 }
 
 export function calculateOrder(
-  requested: Map<string, number>,
-  catalog: Product[],
-  customer: Pick<Customer, 'deliveryCountry' | 'orderCurrency'>,
-  coupon?: Coupon,
+  requested: ReadonlyMap<string, number>,
+  catalog: readonly PricingProduct[],
+  customer: PricingCustomer,
+  coupon?: PricingCoupon,
 ) {
   const byId = new Map(catalog.map((product) => [product.id, product]))
-  const items: Item[] = []
+  const items: OrderItem[] = []
   let couponMatches = false
+
   for (const [productId, quantity] of requested) {
     const product = byId.get(productId)
     if (!product) throw new OrderError('A selected product was not found.')
     if (quantity > product.inStock && !product.allowSellingWhenOutOfStock) {
       throw new OrderError(`Insufficient stock for ${product.name}.`, 409)
     }
+
     const unitMinor =
       customer.orderCurrency === 'GBP' ? product.gbpMinor : product.eurMinor
     if (unitMinor === null)
       throw new OrderError(
         `${product.name} is unavailable in ${customer.orderCurrency}.`,
       )
+
     const subtotalMinor = unitMinor * quantity
     const eligible =
       coupon &&
@@ -54,6 +73,7 @@ export function calculateOrder(
     const vatMinor = Math.round(
       (taxable * vatRates[customer.deliveryCountry]) / 100,
     )
+
     items.push({
       productId,
       name: product.name,
@@ -65,8 +85,10 @@ export function calculateOrder(
       totalMinor: taxable + vatMinor,
     })
   }
+
   if (coupon && !couponMatches)
     throw new OrderError('This coupon does not apply to the selected products.')
+
   const totals = items.reduce(
     (sum, item) => ({
       subtotalMinor: sum.subtotalMinor + item.subtotalMinor,
@@ -76,6 +98,7 @@ export function calculateOrder(
     }),
     { subtotalMinor: 0, discountMinor: 0, vatMinor: 0, totalMinor: 0 },
   )
+
   if (Object.values(totals).some((value) => value > intMax))
     throw new OrderError('Total exceeds the supported range.')
   return { items, ...totals }

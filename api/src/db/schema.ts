@@ -9,6 +9,7 @@ import {
   unique,
   uuid,
 } from 'drizzle-orm/pg-core'
+import type { OrderItem } from '../orders/domain/orderItem'
 
 export const country = pgEnum('country', ['GB', 'IE'])
 export const currency = pgEnum('currency', ['GBP', 'EUR'])
@@ -61,17 +62,6 @@ export const coupons = pgTable(
   (table) => [unique().on(table.customerId, table.code)],
 )
 
-export type Item = {
-  productId: string
-  name: string
-  quantity: number
-  unitMinor: number
-  subtotalMinor: number
-  discountMinor: number
-  vatMinor: number
-  totalMinor: number
-}
-
 export const orders = pgTable('orders', {
   id: uuid().primaryKey().defaultRandom(),
   customerId: text()
@@ -91,7 +81,7 @@ export const orders = pgTable('orders', {
   discountMinor: integer().notNull(),
   vatMinor: integer().notNull(),
   totalMinor: integer().notNull(),
-  items: jsonb().$type<Item[]>().notNull(),
+  items: jsonb().$type<OrderItem[]>().notNull(),
 })
 
 export const confirmationDeliveries = pgTable('confirmation_deliveries', {

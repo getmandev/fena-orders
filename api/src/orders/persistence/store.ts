@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm'
 import type { Db, Tx } from '../../db/connection'
-import { orders, products, type Item } from '../../db/schema'
+import { orders, products } from '../../db/schema'
+import type { RequestedItem } from '../domain/orderItem'
 import { OrderError } from '../domain/error'
 
 export function listOrders(db: Db) {
@@ -48,7 +49,7 @@ export function lockProducts(tx: Tx, ids: string[]) {
     .for('update')
 }
 
-export async function deductStock(tx: Tx, items: Item[]) {
+export async function deductStock(tx: Tx, items: readonly RequestedItem[]) {
   for (const item of items) {
     await tx
       .update(products)

@@ -4,7 +4,6 @@ import { calculateOrder, normalizeItems } from '../src/orders/domain/pricing'
 const chair = {
   id: 'chair',
   name: 'Chair',
-  shortDescription: '',
   category: 'furniture' as const,
   inStock: 3,
   allowSellingWhenOutOfStock: false,
@@ -14,9 +13,6 @@ const chair = {
 const speaker = { ...chair, id: 'speaker', category: 'electronics' as const }
 const quantities = new Map([['chair', 2]])
 const coupon = {
-  customerId: 'gb',
-  code: 'SAVE10',
-  expired: false,
   discountPercentage: 10,
   category: null,
 }
