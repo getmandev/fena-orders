@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm'
 import type { Db, Tx } from '../../db/connection'
-import { orders, products } from '../../db/schema'
+import { customers, orders, products } from '../../db/schema'
 import type { RequestedItem } from '../domain/orderItem'
 import { OrderError } from '../domain/error'
 
@@ -27,8 +27,19 @@ export async function lockOrder(tx: Tx, id: string) {
   return order
 }
 
-export async function expirePendingOrder(db: Db | Tx, id: string) {
-  await db
+export async function incrementCustomerOrderCount(
+  tx: Tx,
+  customerId: string,
+  count: 'completedOrdersCount' | 'abandonedOrdersCount',
+) {
+  await tx
+    .update(customers)
+    .set({ [count]: sql`${customers[count]} + 1` })
+    .where(eq(customers.id, customerId))
+}
+
+export async function expirePendingOrder(tx: Tx, id: string) {
+  const [expired] = await tx
     .update(orders)
     .set({ status: 'expired', paymentStatus: 'expired' })
     .where(
@@ -37,6 +48,14 @@ export async function expirePendingOrder(db: Db | Tx, id: string) {
         eq(orders.paymentStatus, 'pending'),
         sql`${orders.expiresAt} <= clock_timestamp()`,
       ),
+    )
+    .returning({ customerId: orders.customerId })
+
+  if (expired)
+    await incrementCustomerOrderCount(
+      tx,
+      expired.customerId,
+      'abandonedOrdersCount',
     )
 }
 

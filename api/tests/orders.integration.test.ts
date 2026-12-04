@@ -5,6 +5,9 @@ import { eq, sql } from 'drizzle-orm'
 import { migrate } from 'drizzle-orm/node-postgres/migrator'
 import { fromDrizzle } from 'pg-boss'
 import { afterAll, beforeAll, expect, it } from 'vitest'
+import { payOrder } from '../src/orders/application/payment'
+import { expirePendingOrder } from '../src/orders/persistence/store'
+import { createOrderQueue } from '../src/queue/orderJobs'
 import { appFor } from '../src/http/app'
 import { connect } from '../src/db/connection'
 import { connectQueue, startQueues } from '../src/queue/runtime'
@@ -89,6 +92,17 @@ async function create() {
   return response.json()
 }
 
+async function customerCounts() {
+  const [counts] = await db
+    .select({
+      completedOrdersCount: customers.completedOrdersCount,
+      abandonedOrdersCount: customers.abandonedOrdersCount,
+    })
+    .from(customers)
+    .where(eq(customers.id, email))
+  return counts
+}
+
 it('creates an order and schedules expiry atomically', async () => {
   const order = await create()
   expect(order).toMatchObject({
@@ -121,6 +135,7 @@ it('creates an order and schedules expiry atomically', async () => {
 })
 
 it('rejects unknown email and late payment, and the worker expires orders independently', async () => {
+  const before = await customerCounts()
   const unknown = await post('/orders', {
     email: 'unknown@example.test',
     items: [{ productId, quantity: 1 }],
@@ -128,6 +143,7 @@ it('rejects unknown email and late payment, and the worker expires orders indepe
   expect(unknown.status).toBe(404)
   const late = await create()
   const due = await create()
+  const competing = await create()
   await db
     .update(orders)
     .set({ expiresAt: new Date(Date.now() - 1000) })
@@ -153,10 +169,25 @@ it('rejects unknown email and late payment, and the worker expires orders indepe
       { timeout: 8000 },
     )
     .toBe('expired')
+  await db
+    .update(orders)
+    .set({ expiresAt: new Date(Date.now() - 1000) })
+    .where(eq(orders.id, competing.id))
+  const [payment] = await Promise.all([
+    post(`/orders/${competing.id}/payment-attempts`, { outcome: 'success' }),
+    db.transaction((tx) => expirePendingOrder(tx, competing.id)),
+    db.transaction((tx) => expirePendingOrder(tx, competing.id)),
+  ])
+  expect(payment.status).toBe(409)
+  expect(await customerCounts()).toEqual({
+    ...before,
+    abandonedOrdersCount: before.abandonedOrdersCount + 3,
+  })
 }, 10_000)
 
 it('retries a failed simulated confirmation and handles competing payments and refunds', async () => {
   const order = await create()
+  const before = await customerCounts()
   const failed = await post(`/orders/${order.id}/payment-attempts`, {
     outcome: 'failure',
   })
@@ -164,6 +195,7 @@ it('retries a failed simulated confirmation and handles competing payments and r
     outcome: 'failure',
     order: { paymentStatus: 'pending' },
   })
+  expect(await customerCounts()).toEqual(before)
   const payments = await Promise.all(
     [1, 2].map(() =>
       post(`/orders/${order.id}/payment-attempts`, { outcome: 'success' }),
@@ -188,6 +220,11 @@ it('retries a failed simulated confirmation and handles competing payments and r
       { timeout: 15_000 },
     )
     .toContain('Test Product')
+  const afterPayment = await customerCounts()
+  expect(afterPayment).toEqual({
+    ...before,
+    completedOrdersCount: before.completedOrdersCount + 1,
+  })
   const refunds = await Promise.all(
     [1, 2].map(async () => (await post(`/orders/${order.id}/refund`)).json()),
   )
@@ -196,4 +233,47 @@ it('retries a failed simulated confirmation and handles competing payments and r
     paymentStatus: 'refunded',
     refund: { amountMinor: 2400, currency: 'GBP' },
   })
+  expect(await customerCounts()).toEqual(afterPayment)
 }, 18_000)
+
+it('rolls back payment, stock, the customer count and confirmation together', async () => {
+  const order = await create()
+  const before = await customerCounts()
+  const [product] = await db
+    .select()
+    .from(products)
+    .where(eq(products.id, productId))
+  const queue = createOrderQueue(boss)
+
+  await expect(
+    payOrder(
+      db,
+      {
+        ...queue,
+        async scheduleConfirmation(tx, id) {
+          await queue.scheduleConfirmation(tx, id)
+          throw new Error('Confirmation queue unavailable')
+        },
+      },
+      order.id,
+      'success',
+    ),
+  ).rejects.toThrow('Confirmation queue unavailable')
+
+  expect(await customerCounts()).toEqual(before)
+  const [pending] = await db
+    .select()
+    .from(orders)
+    .where(eq(orders.id, order.id))
+  expect(pending.paymentStatus).toBe('pending')
+  const [after] = await db
+    .select()
+    .from(products)
+    .where(eq(products.id, productId))
+  expect(after.inStock).toBe(product.inStock)
+  expect(
+    await boss.findJobs(orderQueues.confirmation, {
+      data: { orderId: order.id },
+    }),
+  ).toHaveLength(0)
+})

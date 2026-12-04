@@ -7,7 +7,7 @@ import { confirmationDeliveries, orders } from '../db/schema'
 
 export async function registerWorkers(db: Db, boss: PgBoss) {
   await boss.work<{ orderId: string }>(orderQueues.expiry, async ([job]) => {
-    await expirePendingOrder(db, job.data.orderId)
+    await db.transaction((tx) => expirePendingOrder(tx, job.data.orderId))
   })
   await boss.work<{ orderId: string }>(
     orderQueues.confirmation,

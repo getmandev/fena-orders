@@ -7,6 +7,7 @@ import { presentOrder } from './presenter'
 import {
   deductStock,
   expirePendingOrder,
+  incrementCustomerOrderCount,
   lockOrder,
   lockProducts,
 } from '../persistence/store'
@@ -58,6 +59,11 @@ export async function payOrder(
       .where(eq(orders.id, id))
       .returning()
 
+    await incrementCustomerOrderCount(
+      tx,
+      paid.customerId,
+      'completedOrdersCount',
+    )
     await queue.scheduleConfirmation(tx, id)
 
     return { outcome, order: presentOrder(paid) }
