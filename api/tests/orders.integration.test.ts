@@ -14,6 +14,7 @@ import { connectQueue, startQueues } from '../src/queue/runtime'
 import { registerWorkers } from '../src/queue/workers'
 import {
   confirmationDeliveries,
+  coupons,
   customers,
   orders,
   products,
@@ -314,7 +315,7 @@ it('preserves an exhausted confirmation and redrives it once the failure is fixe
       .select()
       .from(orders)
       .where(eq(orders.id, order.id))
-    expect(saved.paymentStatus).toBe('paid')
+    expect(saved).toMatchObject({ status: 'paid', paymentStatus: 'paid' })
     expect(
       await db
         .select()
@@ -347,3 +348,105 @@ it('preserves an exhausted confirmation and redrives it once the failure is fixe
     )
     .toHaveLength(1)
 }, 65_000)
+
+it('applies a customer-owned electronics coupon only to eligible lines', async () => {
+  const otherEmail = `${randomUUID()}@example.test`
+  const electronicsId = randomUUID()
+  const furnitureId = randomUUID()
+  await db.insert(customers).values({
+    id: otherEmail,
+    email: otherEmail,
+    name: 'Other customer',
+    deliveryCountry: 'GB',
+    orderCurrency: 'GBP',
+  })
+  await db.insert(products).values([
+    {
+      id: electronicsId,
+      name: 'Speaker',
+      category: 'electronics',
+      inStock: 10,
+      gbpMinor: 1000,
+      shortDescription: '',
+    },
+    {
+      id: furnitureId,
+      name: 'Chair',
+      category: 'furniture',
+      inStock: 10,
+      gbpMinor: 1000,
+      shortDescription: '',
+    },
+  ])
+  await db.insert(coupons).values({
+    customerId: email,
+    code: 'ELEC20',
+    discountPercentage: 20,
+    category: 'electronics',
+  })
+  const items = [
+    { productId: electronicsId, quantity: 1 },
+    { productId: furnitureId, quantity: 1 },
+  ]
+  const beforeJobs = await boss.findJobs(orderQueues.expiry)
+  const rejected = await post('/orders', {
+    email: otherEmail,
+    items,
+    couponCode: 'ELEC20',
+  })
+  expect(rejected.status).toBe(400)
+  expect(
+    await db.select().from(orders).where(eq(orders.customerId, otherEmail)),
+  ).toHaveLength(0)
+  expect(await boss.findJobs(orderQueues.expiry)).toHaveLength(
+    beforeJobs.length,
+  )
+
+  const furnitureOnly = await post('/orders', {
+    email,
+    items: [items[1]],
+    couponCode: 'ELEC20',
+  })
+  expect(furnitureOnly.status).toBe(400)
+
+  const accepted = await post('/orders', { email, items, couponCode: 'ELEC20' })
+  expect(accepted.status).toBe(201)
+  expect(await accepted.json()).toMatchObject({
+    discountMinor: 200,
+    vatMinor: 360,
+    totalMinor: 2160,
+    items: [
+      { productId: electronicsId, discountMinor: 200 },
+      { productId: furnitureId, discountMinor: 0 },
+    ],
+  })
+})
+
+it('rejects a missing GBP price and uses the EUR price for an Irish customer', async () => {
+  const irishEmail = `${randomUUID()}@example.test`
+  const euroProductId = randomUUID()
+  await db.insert(customers).values({
+    id: irishEmail,
+    email: irishEmail,
+    name: 'Irish customer',
+    deliveryCountry: 'IE',
+    orderCurrency: 'EUR',
+  })
+  await db.insert(products).values({
+    id: euroProductId,
+    name: 'EUR-only product',
+    inStock: 10,
+    eurMinor: 1000,
+    shortDescription: '',
+  })
+  const items = [{ productId: euroProductId, quantity: 1 }]
+  const rejected = await post('/orders', { email, items })
+  expect(rejected.status).toBe(400)
+  const accepted = await post('/orders', { email: irishEmail, items })
+  expect(accepted.status).toBe(201)
+  expect(await accepted.json()).toMatchObject({
+    currency: 'EUR',
+    vatMinor: 230,
+    totalMinor: 1230,
+  })
+})
