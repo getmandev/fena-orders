@@ -13,5 +13,15 @@ export function connectQueue(url = databaseUrl, schema?: string) {
 export async function startQueues(boss: PgBoss) {
   await boss.start()
   await boss.createQueue(orderQueues.expiry)
-  await boss.createQueue(orderQueues.confirmation)
+  await boss.createQueue(orderQueues.failedConfirmation, {
+    retentionSeconds: 30 * 24 * 60 * 60,
+  })
+  const confirmationOptions = {
+    deadLetter: orderQueues.failedConfirmation,
+    retryLimit: 3,
+    retryDelay: 2,
+    retryBackoff: true,
+  }
+  await boss.createQueue(orderQueues.confirmation, confirmationOptions)
+  await boss.updateQueue(orderQueues.confirmation, confirmationOptions)
 }

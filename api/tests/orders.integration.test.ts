@@ -7,7 +7,7 @@ import { fromDrizzle } from 'pg-boss'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 import { payOrder } from '../src/orders/application/payment'
 import { expirePendingOrder } from '../src/orders/persistence/store'
-import { createOrderQueue } from '../src/queue/orderJobs'
+import { createOrderQueue, orderQueues } from '../src/queue/orderJobs'
 import { appFor } from '../src/http/app'
 import { connect } from '../src/db/connection'
 import { connectQueue, startQueues } from '../src/queue/runtime'
@@ -49,6 +49,8 @@ beforeAll(async () => {
     gbpMinor: 1000,
     inStock: 20,
   })
+  await boss.start()
+  await boss.createQueue(orderQueues.confirmation)
   await startQueues(boss)
   await registerWorkers(db, boss)
   server = appFor(db, boss).listen(0, '127.0.0.1')
@@ -277,3 +279,71 @@ it('rolls back payment, stock, the customer count and confirmation together', as
     }),
   ).toHaveLength(0)
 })
+
+it('preserves an exhausted confirmation and redrives it once the failure is fixed', async () => {
+  const order = await create()
+  const data = { orderId: order.id }
+  const constraint = sql.identifier(
+    'test_delivery_failure_' + order.id.replaceAll('-', ''),
+  )
+
+  await db.execute(sql`
+    alter table confirmation_deliveries add constraint ${constraint}
+    check ("orderId" <> ${sql.raw("'" + order.id + "'")}::uuid) not valid
+  `)
+  try {
+    const paid = await post(`/orders/${order.id}/payment-attempts`, {
+      outcome: 'success',
+    })
+    expect(paid.status).toBe(200)
+
+    await expect
+      .poll(() => boss.findJobs(orderQueues.failedConfirmation, { data }), {
+        timeout: 45_000,
+      })
+      .toHaveLength(1)
+    const [failed] = await boss.findJobs(orderQueues.failedConfirmation, {
+      data,
+    })
+    expect(failed).toMatchObject({
+      data,
+      sourceName: orderQueues.confirmation,
+      sourceRetryCount: 3,
+    })
+    const [saved] = await db
+      .select()
+      .from(orders)
+      .where(eq(orders.id, order.id))
+    expect(saved.paymentStatus).toBe('paid')
+    expect(
+      await db
+        .select()
+        .from(confirmationDeliveries)
+        .where(eq(confirmationDeliveries.orderId, order.id)),
+    ).toHaveLength(0)
+  } finally {
+    await db.execute(
+      sql`alter table confirmation_deliveries drop constraint ${constraint}`,
+    )
+  }
+
+  const [failed] = await boss.findJobs(orderQueues.failedConfirmation, { data })
+  expect(
+    await boss.redrive(orderQueues.failedConfirmation, { ids: [failed.id] }),
+  ).toBe(1)
+  expect(
+    await boss.redrive(orderQueues.failedConfirmation, { ids: [failed.id] }),
+  ).toBe(0)
+  await expect
+    .poll(
+      () =>
+        db
+          .select()
+          .from(confirmationDeliveries)
+          .where(eq(confirmationDeliveries.orderId, order.id)),
+      {
+        timeout: 15_000,
+      },
+    )
+    .toHaveLength(1)
+}, 65_000)

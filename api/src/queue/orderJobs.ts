@@ -5,6 +5,7 @@ import type { Tx } from '../db/connection'
 export const orderQueues = {
   expiry: 'expire-order',
   confirmation: 'send-confirmation',
+  failedConfirmation: 'send-confirmation-dead-letter',
 } as const
 
 export function createOrderQueue(boss: PgBoss) {
@@ -26,9 +27,6 @@ export function createOrderQueue(boss: PgBoss) {
         { orderId },
         {
           db: fromDrizzle(tx, sql),
-          retryLimit: 3,
-          retryDelay: 2,
-          retryBackoff: true,
         },
       )
       if (!job) throw new Error('Could not schedule confirmation.')
