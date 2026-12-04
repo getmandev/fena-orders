@@ -24,6 +24,7 @@ export function CatalogProductRow({
     inStock,
     allowSellingWhenOutOfStock,
   } = product
+
   const unitPrice = currency === 'GBP' ? product.gbpMinor : product.eurMinor
   const outOfStock = inStock <= 0 && !allowSellingWhenOutOfStock
 

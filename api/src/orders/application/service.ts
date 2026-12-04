@@ -10,6 +10,7 @@ export function orderService(db: Db, queue: OrderQueue) {
   return {
     list: async () => (await listOrders(db)).map(presentOrder),
     details: async (id: string) => presentOrder(await findOrder(db, id)),
+
     create: (input: Checkout) => createOrder(db, queue, input),
     pay: (id: string, outcome: PaymentOutcome) =>
       payOrder(db, queue, id, outcome),

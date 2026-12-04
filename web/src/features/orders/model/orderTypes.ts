@@ -8,6 +8,7 @@ export type Product = {
   gbpMinor: number | null
   eurMinor: number | null
 }
+
 type OrderItem = {
   productId: string
   name: string
@@ -18,6 +19,7 @@ type OrderItem = {
   vatMinor: number
   totalMinor: number
 }
+
 export type Order = {
   id: string
   createdAt: string
@@ -32,5 +34,6 @@ export type Order = {
   items: OrderItem[]
   refund?: { amountMinor: number; currency: string; refundedAt: string } | null
 }
+
 export type CartLine = { product: Product; quantity: number }
 export type OrderAction = 'success' | 'failure' | 'refund'

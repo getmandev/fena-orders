@@ -14,6 +14,7 @@ import type { OrderItem } from '../orders/domain/orderItem'
 export const country = pgEnum('country', ['GB', 'IE'])
 export const currency = pgEnum('currency', ['GBP', 'EUR'])
 export const category = pgEnum('category', ['furniture', 'electronics'])
+
 export const orderStatus = pgEnum('order_status', [
   'open',
   'paid',

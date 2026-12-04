@@ -5,28 +5,34 @@
   background: #f6f7fb;
   font-synthesis: none;
 }
+
 * {
   box-sizing: border-box;
 }
+
 body {
   margin: 0;
   min-width: 320px;
   background: #f6f7fb;
 }
+
 .app-shell {
   min-height: 100vh;
 }
+
 .topbar {
   height: 66px;
   background: #fff;
   border-bottom: 1px solid #e8eaf0;
 }
+
 .topbar-inner {
   height: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
+
 .brand {
   display: flex;
   align-items: center;
@@ -37,6 +43,7 @@ body {
   letter-spacing: -0.7px;
   color: #25294a;
 }
+
 .brand-mark {
   display: grid;
   place-items: center;
@@ -47,10 +54,12 @@ body {
   color: white;
   font-size: 21px;
 }
+
 .brand-light {
   color: #777c91;
   font-weight: 600;
 }
+
 .top-meta {
   font-size: 13px;
   display: flex;
@@ -58,6 +67,7 @@ body {
   gap: 9px;
   color: #656b7e;
 }
+
 .live-dot {
   width: 7px;
   height: 7px;
@@ -65,15 +75,18 @@ body {
   background: #2eaa79;
   box-shadow: 0 0 0 3px #e3f5ee;
 }
+
 .top-divider {
   height: 17px;
   border-left: 1px solid #dfe2ea;
   margin: 0 4px;
 }
+
 .page {
   padding-top: 34px;
   padding-bottom: 28px;
 }
+
 h1,
 h2,
 h3,
@@ -82,23 +95,28 @@ h4 {
   letter-spacing: -0.45px !important;
   color: #242841 !important;
 }
+
 .footer {
   color: #979bad;
   text-align: center;
   font-size: 11px;
   margin-top: 25px;
 }
+
 .footer span {
   padding: 0 5px;
 }
+
 @media (max-width: 560px) {
   .page {
     padding-top: 23px;
   }
+
   .top-meta {
     font-size: 0;
     gap: 7px;
   }
+
   .top-divider {
     display: none;
   }

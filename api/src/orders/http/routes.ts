@@ -15,20 +15,25 @@ const checkout = z.strictObject({
     .min(1)
     .max(50),
 })
+
 const attempt = z.strictObject({ outcome: z.enum(['success', 'failure']) })
 const id = z.uuid()
 
 export function orderRoutes(orders: ReturnType<typeof orderService>) {
   const router = Router()
+
   router.get('/', async (_req, res) => {
     res.json(await orders.list())
   })
+
   router.post('/', async (req, res) => {
     res.status(201).json(await orders.create(checkout.parse(req.body)))
   })
+
   router.get('/:id', async (req, res) => {
     res.json(await orders.details(id.parse(req.params.id)))
   })
+
   router.post('/:id/payment-attempts', async (req, res) => {
     res.json(
       await orders.pay(
@@ -37,8 +42,10 @@ export function orderRoutes(orders: ReturnType<typeof orderService>) {
       ),
     )
   })
+
   router.post('/:id/refund', async (req, res) => {
     res.json(await orders.refund(id.parse(req.params.id)))
   })
+
   return router
 }

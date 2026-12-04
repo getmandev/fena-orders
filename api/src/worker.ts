@@ -7,9 +7,11 @@ const boss = connectQueue()
 await startQueues(boss)
 await registerWorkers(db, boss)
 console.log('Order worker ready')
+
 const stop = async () => {
   await boss.stop()
   await pool.end()
 }
+
 process.once('SIGINT', stop)
 process.once('SIGTERM', stop)

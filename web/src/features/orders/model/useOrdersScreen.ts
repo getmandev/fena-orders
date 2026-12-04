@@ -23,6 +23,7 @@ export function useOrdersScreen() {
     try {
       const rows = await orderApi.list()
       setOrders(rows)
+
       setSelected((current) =>
         current ? rows.find((o) => o.id === current.id) || current : null,
       )
@@ -45,6 +46,7 @@ export function useOrdersScreen() {
 
   useEffect(() => {
     if (!selected || selected.status !== 'open') return
+
     const remaining = Math.max(
       1000,
       new Date(selected.expiresAt).getTime() - Date.now(),
@@ -55,11 +57,14 @@ export function useOrdersScreen() {
       },
       Math.min(remaining, 15000),
     )
+
     const onFocus = () => {
       if (document.visibilityState === 'visible') void refreshOrders()
     }
+
     window.addEventListener('focus', onFocus)
     document.addEventListener('visibilitychange', onFocus)
+
     return () => {
       window.clearTimeout(timer)
       window.removeEventListener('focus', onFocus)
@@ -70,12 +75,14 @@ export function useOrdersScreen() {
   const add = (product: Product) =>
     setCart((lines) => {
       const existing = lines.find((line) => line.product.id === product.id)
+
       if (existing)
         return lines.map((line) =>
           line.product.id === product.id
             ? { ...line, quantity: line.quantity + 1 }
             : line,
         )
+
       return [...lines, { product, quantity: 1 }]
     })
 
@@ -93,6 +100,7 @@ export function useOrdersScreen() {
     setError('')
     setNotice('')
     setBusy(true)
+
     try {
       const order = await orderApi.create({
         email,
@@ -102,9 +110,11 @@ export function useOrdersScreen() {
           quantity: line.quantity,
         })),
       })
+
       setSelected(order)
       setCart([])
       setNotice('Order created. Complete a payment attempt before it expires.')
+
       await refreshOrders()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not create order')
@@ -119,8 +129,10 @@ export function useOrdersScreen() {
       setSelected(null)
       return
     }
+
     setError('')
     setBusy(true)
+
     try {
       setSelected(await orderApi.details(id))
     } catch (e) {
@@ -132,14 +144,17 @@ export function useOrdersScreen() {
 
   const action = async (kind: OrderAction) => {
     if (!selected) return
+
     setError('')
     setNotice('')
     setBusy(true)
+
     try {
       const result =
         kind === 'refund'
           ? await orderApi.refund(selected.id)
           : (await orderApi.pay(selected.id, kind)).order
+
       setSelected(result)
       setNotice(
         kind === 'success'
@@ -148,6 +163,7 @@ export function useOrdersScreen() {
             ? 'Payment attempt recorded as failed.'
             : 'Refund completed.',
       )
+
       await refreshOrders()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Action failed')

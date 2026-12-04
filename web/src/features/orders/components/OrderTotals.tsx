@@ -4,6 +4,7 @@ import { money } from '../presentation/orderDisplay'
 
 export function OrderTotals({ order }: { order: Order }) {
   const { currency, subtotalMinor, discountMinor, vatMinor, totalMinor } = order
+
   const breakdown = [
     { label: 'Subtotal', value: money(subtotalMinor, currency) },
     { label: 'Discount', value: `−${money(discountMinor, currency)}` },

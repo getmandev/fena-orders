@@ -46,6 +46,7 @@ export function CheckoutPanel({
   createOrder,
 }: Props) {
   const totalQty = cart.reduce((sum, line) => sum + line.quantity, 0)
+
   return (
     <Card className="panel" radius="lg" withBorder>
       <Group justify="space-between" mb="lg">
@@ -68,6 +69,7 @@ export function CheckoutPanel({
           required
           className="grow"
         />
+
         <Select
           label="Catalog currency"
           description="Order currency is set by the customer account."
@@ -80,6 +82,7 @@ export function CheckoutPanel({
           className="currency-select"
         />
       </div>
+
       <TextInput
         label="Coupon code"
         placeholder="Optional discount code"
@@ -96,6 +99,7 @@ export function CheckoutPanel({
           Choose products to add
         </Text>
       </Group>
+
       {loading ? (
         <div className="loading">
           <Loader size="sm" />

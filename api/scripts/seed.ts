@@ -2,6 +2,7 @@ import { connect } from '../src/db/connection'
 import { coupons, customers, products } from '../src/db/schema'
 
 const { db, pool } = connect()
+
 try {
   await db.transaction(async (tx) => {
     await tx
@@ -23,6 +24,7 @@ try {
         },
       ])
       .onConflictDoNothing()
+
     await tx
       .insert(products)
       .values([
@@ -72,6 +74,7 @@ try {
         },
       ])
       .onConflictDoNothing()
+
     await tx
       .insert(coupons)
       .values(
@@ -88,6 +91,7 @@ try {
       )
       .onConflictDoNothing()
   })
+
   console.log('Demo data ready: gb@example.test, ie@example.test')
 } finally {
   await pool.end()

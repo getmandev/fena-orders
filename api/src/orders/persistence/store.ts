@@ -13,7 +13,9 @@ export function listOrders(db: Db) {
 
 export async function findOrder(db: Db, id: string) {
   const [order] = await db.select().from(orders).where(eq(orders.id, id))
+
   if (!order) throw new OrderError('Order not found.', 404)
+
   return order
 }
 
@@ -23,7 +25,9 @@ export async function lockOrder(tx: Tx, id: string) {
     .from(orders)
     .where(eq(orders.id, id))
     .for('update')
+
   if (!order) throw new OrderError('Order not found.', 404)
+
   return order
 }
 

@@ -16,6 +16,7 @@ export type Checkout = {
 export async function createOrder(db: Db, queue: OrderQueue, input: Checkout) {
   return db.transaction(async (tx) => {
     const email = input.email.trim().toLowerCase()
+
     const [customer] = await tx
       .select()
       .from(customers)
@@ -26,12 +27,14 @@ export async function createOrder(db: Db, queue: OrderQueue, input: Checkout) {
     }
 
     const quantities = normalizeItems(input.items)
+
     const catalog = await tx
       .select()
       .from(products)
       .where(inArray(products.id, [...quantities.keys()]))
 
     const couponCode = input.couponCode?.trim().toUpperCase() || null
+
     const [coupon] = couponCode
       ? await tx
           .select()
@@ -49,6 +52,7 @@ export async function createOrder(db: Db, queue: OrderQueue, input: Checkout) {
     }
 
     const pricing = calculateOrder(quantities, catalog, customer, coupon)
+
     const createdAt = await databaseTime(tx)
     const expiresAt = new Date(createdAt.getTime() + 10 * 60_000)
 

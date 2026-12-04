@@ -28,12 +28,16 @@ type PricingCustomer = {
 
 export function normalizeItems(items: readonly RequestedItem[]) {
   const quantities = new Map<string, number>()
+
   for (const { productId, quantity } of items) {
     const count = (quantities.get(productId) ?? 0) + quantity
+
     if (count > 999)
       throw new OrderError('Maximum quantity per product is 999.')
+
     quantities.set(productId, count)
   }
+
   return quantities
 }
 
@@ -49,26 +53,32 @@ export function calculateOrder(
 
   for (const [productId, quantity] of requested) {
     const product = byId.get(productId)
+
     if (!product) throw new OrderError('A selected product was not found.')
+
     if (quantity > product.inStock && !product.allowSellingWhenOutOfStock) {
       throw new OrderError(`Insufficient stock for ${product.name}.`, 409)
     }
 
     const unitMinor =
       customer.orderCurrency === 'GBP' ? product.gbpMinor : product.eurMinor
+
     if (unitMinor === null)
       throw new OrderError(
         `${product.name} is unavailable in ${customer.orderCurrency}.`,
       )
 
     const subtotalMinor = unitMinor * quantity
+
     const eligible =
       coupon &&
       (coupon.category === null || coupon.category === product.category)
     couponMatches ||= Boolean(eligible)
+
     const discountMinor = eligible
       ? Math.round((subtotalMinor * coupon.discountPercentage) / 100)
       : 0
+
     const taxable = subtotalMinor - discountMinor
     const vatMinor = Math.round(
       (taxable * vatRates[customer.deliveryCountry]) / 100,
@@ -101,5 +111,6 @@ export function calculateOrder(
 
   if (Object.values(totals).some((value) => value > intMax))
     throw new OrderError('Total exceeds the supported range.')
+
   return { items, ...totals }
 }

@@ -35,6 +35,7 @@ export function OrderDetails({ selected, busy, action }: Props) {
               <Text className="section-kicker">ORDER DETAILS</Text>
               <Title order={3}>#{selected.id.slice(0, 8)}</Title>
             </div>
+
             <Badge
               color={badgeColor[selected.status]}
               variant="light"

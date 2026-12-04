@@ -12,14 +12,17 @@ export default function App() {
               fena<span className="brand-light"> orders</span>
             </span>
           </div>
+
           <div className="top-meta">
             <span className="live-dot" /> Order desk{' '}
             <span className="top-divider" /> Demo environment
           </div>
         </Container>
       </header>
+
       <Container size="xl" className="page">
         <OrdersPage />
+
         <footer className="footer">
           Fena Orders <span>·</span> Order management demo
         </footer>

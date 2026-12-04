@@ -8,6 +8,7 @@ import { useOrdersScreen } from './model/useOrdersScreen'
 export function OrdersPage() {
   const screen = useOrdersScreen()
   const { error, notice, setError, setNotice, refreshOrders } = screen
+
   return (
     <>
       <div className="page-heading">
@@ -18,6 +19,7 @@ export function OrdersPage() {
             Create and manage customer orders in one place.
           </Text>
         </div>
+
         <Button
           variant="light"
           color="dark"
@@ -30,6 +32,7 @@ export function OrdersPage() {
           Refresh
         </Button>
       </div>
+
       {(error || notice) && (
         <Alert
           mb="md"
@@ -44,6 +47,7 @@ export function OrdersPage() {
           {error || notice}
         </Alert>
       )}
+
       <div className="layout">
         <main className="main-column">
           <CheckoutPanel
@@ -62,6 +66,7 @@ export function OrdersPage() {
             updateQty={screen.updateQty}
             createOrder={screen.createOrder}
           />
+
           <OrderHistory
             orders={screen.orders}
             selectedId={screen.selected?.id}
@@ -69,6 +74,7 @@ export function OrdersPage() {
             chooseOrder={screen.chooseOrder}
           />
         </main>
+
         <aside className="side-column">
           <OrderDetails
             selected={screen.selected}

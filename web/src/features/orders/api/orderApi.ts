@@ -5,9 +5,12 @@ const request = async <T>(url: string, init?: RequestInit): Promise<T> => {
     ...init,
     headers: { 'Content-Type': 'application/json', ...init?.headers },
   })
+
   const data = await response.json().catch(() => ({}))
+
   if (!response.ok)
     throw new Error(data.message || `Request failed (${response.status})`)
+
   return data as T
 }
 
@@ -32,8 +35,10 @@ export const orderApi = {
   products: () => request<Product[]>('/api/products'),
   list: () => request<Order[]>('/api/orders'),
   details: (id: string) => request<Order>(orderUrl(id)),
+
   create: (checkout: Checkout) => post<Order>('/api/orders', checkout),
   refund: (id: string) => post<Order>(`${orderUrl(id)}/refund`),
+
   pay: (id: string, outcome: 'success' | 'failure') =>
     post<{ order: Order }>(`${orderUrl(id)}/payment-attempts`, { outcome }),
 }

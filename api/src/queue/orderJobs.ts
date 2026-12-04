@@ -19,8 +19,10 @@ export function createOrderQueue(boss: PgBoss) {
           startAfter: expiresAt,
         },
       )
+
       if (!job) throw new Error('Could not schedule order expiration.')
     },
+
     async scheduleConfirmation(tx: Tx, orderId: string) {
       const job = await boss.send(
         orderQueues.confirmation,
@@ -29,6 +31,7 @@ export function createOrderQueue(boss: PgBoss) {
           db: fromDrizzle(tx, sql),
         },
       )
+
       if (!job) throw new Error('Could not schedule confirmation.')
     },
   }

@@ -8,6 +8,7 @@ export const databaseUrl =
 export function connect(url = databaseUrl) {
   const pool = new pg.Pool({ connectionString: url })
   const db = drizzle(pool)
+
   return { db, pool }
 }
 
@@ -18,5 +19,6 @@ export async function databaseTime(tx: Tx) {
   const { rows } = await tx.execute<{ now: string }>(
     'select clock_timestamp() as now',
   )
+
   return new Date(rows[0].now)
 }

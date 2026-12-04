@@ -25,6 +25,7 @@ export function OrderHistory({
           {orders.length} total
         </Badge>
       </Group>
+
       {loading ? (
         <div className="loading">
           <Loader size="sm" />
@@ -49,6 +50,7 @@ export function OrderHistory({
                 <Table.Th ta="right">Total</Table.Th>
               </Table.Tr>
             </Table.Thead>
+
             <Table.Tbody>
               {orders.map((o) => (
                 <Table.Tr
@@ -69,11 +71,13 @@ export function OrderHistory({
                       #{o.id.slice(0, 8)}
                     </Text>
                   </Table.Td>
+
                   <Table.Td>
                     <Text size="sm" c="dimmed">
                       {when(o.createdAt)}
                     </Text>
                   </Table.Td>
+
                   <Table.Td>
                     <Badge
                       color={badgeColor[o.status]}
@@ -83,6 +87,7 @@ export function OrderHistory({
                       {o.status}
                     </Badge>
                   </Table.Td>
+
                   <Table.Td ta="right">
                     <Text size="sm" fw={600}>
                       {money(o.totalMinor, o.currency)}

@@ -21,21 +21,26 @@ import {
 } from '../src/db/schema'
 
 const url = process.env.TEST_DATABASE_URL
+
 if (!url || !new URL(url).pathname.endsWith('_test')) {
   throw new Error(
     'Set TEST_DATABASE_URL to a dedicated database with a name ending in _test.',
   )
 }
+
 const { db, pool } = connect(url)
 const queueSchema = 'pgboss_test_' + randomUUID().replaceAll('-', '')
 const boss = connectQueue(url, queueSchema)
+
 const email = `${randomUUID()}@example.test`
 const productId = randomUUID()
+
 let server: Server
 let origin: string
 
 beforeAll(async () => {
   await migrate(db, { migrationsFolder: './drizzle' })
+
   await db.insert(customers).values({
     id: email,
     email,
@@ -43,6 +48,7 @@ beforeAll(async () => {
     deliveryCountry: 'GB',
     orderCurrency: 'GBP',
   })
+
   await db.insert(products).values({
     id: productId,
     name: 'Test Product',
@@ -50,15 +56,19 @@ beforeAll(async () => {
     gbpMinor: 1000,
     inStock: 20,
   })
+
   await boss.start()
   await boss.createQueue(orderQueues.confirmation)
   await startQueues(boss)
   await registerWorkers(db, boss)
+
   server = appFor(db, boss).listen(0, '127.0.0.1')
   await once(server, 'listening')
+
   const address = server.address()
   if (!address || typeof address === 'string')
     throw new Error('Unexpected server address')
+
   origin = `http://127.0.0.1:${address.port}`
 }, 15_000)
 
@@ -67,6 +77,7 @@ afterAll(async () => {
     await new Promise<void>((resolve, reject) =>
       server.close((error) => (error ? reject(error) : resolve())),
     )
+
   await boss.stop()
 
   try {
@@ -91,6 +102,7 @@ async function create() {
     email,
     items: [{ productId, quantity: 2 }],
   })
+
   expect(response.status).toBe(201)
   return response.json()
 }
@@ -103,6 +115,7 @@ async function customerCounts() {
     })
     .from(customers)
     .where(eq(customers.id, email))
+
   return counts
 }
 
@@ -116,7 +129,9 @@ it('creates an order and schedules expiry atomically', async () => {
   expect(Date.parse(order.expiresAt) - Date.parse(order.createdAt)).toBe(
     600_000,
   )
+
   const id = randomUUID()
+
   await expect(
     db.transaction(async (tx) => {
       await tx
@@ -144,9 +159,11 @@ it('rejects unknown email and late payment, and the worker expires orders indepe
     items: [{ productId, quantity: 1 }],
   })
   expect(unknown.status).toBe(404)
+
   const late = await create()
   const due = await create()
   const competing = await create()
+
   await db
     .update(orders)
     .set({ expiresAt: new Date(Date.now() - 1000) })
@@ -159,6 +176,7 @@ it('rejects unknown email and late payment, and the worker expires orders indepe
     .update(orders)
     .set({ expiresAt: new Date(Date.now() - 1000) })
     .where(eq(orders.id, due.id))
+
   await boss.send('expire-order', { orderId: due.id })
   await expect
     .poll(
@@ -176,6 +194,7 @@ it('rejects unknown email and late payment, and the worker expires orders indepe
     .update(orders)
     .set({ expiresAt: new Date(Date.now() - 1000) })
     .where(eq(orders.id, competing.id))
+
   const [payment] = await Promise.all([
     post(`/orders/${competing.id}/payment-attempts`, { outcome: 'success' }),
     db.transaction((tx) => expirePendingOrder(tx, competing.id)),
@@ -191,6 +210,7 @@ it('rejects unknown email and late payment, and the worker expires orders indepe
 it('retries a failed simulated confirmation and handles competing payments and refunds', async () => {
   const order = await create()
   const before = await customerCounts()
+
   const failed = await post(`/orders/${order.id}/payment-attempts`, {
     outcome: 'failure',
   })
@@ -199,6 +219,7 @@ it('retries a failed simulated confirmation and handles competing payments and r
     order: { paymentStatus: 'pending' },
   })
   expect(await customerCounts()).toEqual(before)
+
   const payments = await Promise.all(
     [1, 2].map(() =>
       post(`/orders/${order.id}/payment-attempts`, { outcome: 'success' }),
@@ -223,11 +244,13 @@ it('retries a failed simulated confirmation and handles competing payments and r
       { timeout: 15_000 },
     )
     .toContain('Test Product')
+
   const afterPayment = await customerCounts()
   expect(afterPayment).toEqual({
     ...before,
     completedOrdersCount: before.completedOrdersCount + 1,
   })
+
   const refunds = await Promise.all(
     [1, 2].map(async () => (await post(`/orders/${order.id}/refund`)).json()),
   )
@@ -269,6 +292,7 @@ it('rolls back payment, stock, the customer count and confirmation together', as
     .from(orders)
     .where(eq(orders.id, order.id))
   expect(pending.paymentStatus).toBe('pending')
+
   const [after] = await db
     .select()
     .from(products)
@@ -353,6 +377,7 @@ it('applies a customer-owned electronics coupon only to eligible lines', async (
   const otherEmail = `${randomUUID()}@example.test`
   const electronicsId = randomUUID()
   const furnitureId = randomUUID()
+
   await db.insert(customers).values({
     id: otherEmail,
     email: otherEmail,
@@ -360,6 +385,7 @@ it('applies a customer-owned electronics coupon only to eligible lines', async (
     deliveryCountry: 'GB',
     orderCurrency: 'GBP',
   })
+
   await db.insert(products).values([
     {
       id: electronicsId,
@@ -384,6 +410,7 @@ it('applies a customer-owned electronics coupon only to eligible lines', async (
     discountPercentage: 20,
     category: 'electronics',
   })
+
   const items = [
     { productId: electronicsId, quantity: 1 },
     { productId: furnitureId, quantity: 1 },
@@ -425,6 +452,7 @@ it('applies a customer-owned electronics coupon only to eligible lines', async (
 it('rejects a missing GBP price and uses the EUR price for an Irish customer', async () => {
   const irishEmail = `${randomUUID()}@example.test`
   const euroProductId = randomUUID()
+
   await db.insert(customers).values({
     id: irishEmail,
     email: irishEmail,
@@ -432,6 +460,7 @@ it('rejects a missing GBP price and uses the EUR price for an Irish customer', a
     deliveryCountry: 'IE',
     orderCurrency: 'EUR',
   })
+
   await db.insert(products).values({
     id: euroProductId,
     name: 'EUR-only product',
@@ -439,9 +468,11 @@ it('rejects a missing GBP price and uses the EUR price for an Irish customer', a
     eurMinor: 1000,
     shortDescription: '',
   })
+
   const items = [{ productId: euroProductId, quantity: 1 }]
   const rejected = await post('/orders', { email, items })
   expect(rejected.status).toBe(400)
+
   const accepted = await post('/orders', { email: irishEmail, items })
   expect(accepted.status).toBe(201)
   expect(await accepted.json()).toMatchObject({

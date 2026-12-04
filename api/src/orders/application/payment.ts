@@ -33,12 +33,14 @@ export async function payOrder(
     }
 
     if ((await databaseTime(tx)) >= order.expiresAt) return expire()
+
     if (outcome === 'failure') return { outcome, order: presentOrder(order) }
 
     const stock = await lockProducts(
       tx,
       order.items.map((item) => item.productId),
     )
+
     const paidAt = await databaseTime(tx)
     if (paidAt >= order.expiresAt) return expire()
 
@@ -53,6 +55,7 @@ export async function payOrder(
     }
 
     await deductStock(tx, order.items)
+
     const [paid] = await tx
       .update(orders)
       .set({ status: 'paid', paymentStatus: 'paid', paidAt })
